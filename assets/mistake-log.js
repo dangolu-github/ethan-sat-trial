@@ -571,7 +571,7 @@
         return;
       }
       var paragraph = document.createElement('p');
-      paragraph.innerHTML = supplementMarkup(part.trim());
+      paragraph.innerHTML = supplementMarkup(part.trim()).replace(/\n/g, '<br>');   // notes keep their lines, as on the practice pages
       passage.appendChild(paragraph);
     });
     var stem = document.createElement('p');
