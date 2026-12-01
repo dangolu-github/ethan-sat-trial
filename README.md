@@ -8,6 +8,7 @@ Student-facing GitHub Pages portal for Ethan's SAT Reading and Writing course.
 - `/` — learner workspace with Class Logbook, required homework, suggested practice, Skill Booster, and Mistake Logbook
 - `/mock-1/` — optional suggested Mock 1 (August 22 Test Set) with 54 Reading and Writing questions and deliberate submission
 - `/mock-exams/` — legacy redirect to Mock 1
+- `/core-words/` — Core Words: 92 words in 30 topics, with search, Known choices, copy, download and print
 - `/skill-boosters/` — Vocabulary Lab, Reading Lab, and four-domain Intensive Skill Booster
 - `/mistake-log/` — server-backed Mistake Logbook with checked mistakes and retry states
 - `/2026-08-29/` — completed Class 01 entry for Central Ideas and Details, Annotated SAT-Style Sentences, and the assigned 30-question class homework

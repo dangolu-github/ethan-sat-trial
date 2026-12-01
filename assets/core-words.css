@@ -1,0 +1,67 @@
+:root { --paper: #f6f4ee; --surface: #fffefa; --ink: #252622; --muted: #62655e; --accent: #a4452a; --line: #c9c4b8; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 "Avenir Next", Avenir, "Segoe UI", sans-serif; }
+.words-page { width: min(980px, 100%); margin: auto; padding: 26px clamp(16px, 4vw, 40px) 70px; }
+.words-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+a { color: var(--accent); text-decoration: none; }
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.eyebrow { margin: 32px 0 0; color: var(--accent); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+h1 { margin: 2px 0 8px; font-size: clamp(32px, 6vw, 54px); line-height: 1.15; }
+h1 + p { max-width: 65ch; margin: 10px 0 24px; color: var(--muted); }
+button { max-width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--accent); vertical-align: middle; }
+.word-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 18px; margin: 25px 0 16px; }
+.search { display: grid; flex: 1 1 300px; gap: 6px; min-width: 0; }
+.search input { width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.filter { padding: 10px 0; white-space: nowrap; }
+.global-actions, .group-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.global-actions { margin: 12px 0; }
+.word-meter, .words-status { color: var(--muted); font-size: 14px; }
+.words-status { min-height: 23px; }
+textarea { width: 100%; min-height: 130px; font: inherit; }
+.word-group { min-width: 0; margin-top: 8px; }
+.word-group > summary { display: flex; align-items: baseline; gap: 16px; padding: 12px 0; font-size: 20px; font-weight: 700; line-height: 1.35; list-style: none; cursor: pointer; }
+.word-group > summary::-webkit-details-marker { display: none; }
+.word-group > summary::before { content: '+'; flex: none; width: .7em; color: var(--accent); }
+.word-group[open] > summary::before { content: '−'; }
+.word-group > summary span { flex: 1; min-width: 0; }
+.word-group > summary small { flex: none; color: var(--muted); font-size: 13px; font-weight: 400; }
+.word-group ul { margin: 8px 0 20px; padding: 0; list-style: none; }
+.word-row { display: flex; align-items: flex-start; gap: 20px; padding: 6px 0; }
+.word-body { flex: 1; min-width: 0; }
+.word-entry > summary { padding: 6px 0; font-size: 20px; font-weight: 700; cursor: pointer; }
+.word-entry > summary small { color: var(--muted); font-size: 14px; font-weight: 400; }
+.word-entry p { margin: 6px 0; }
+.word-entry .example { color: var(--muted); }
+.word-entry .example strong { color: var(--ink); }
+.known { flex: none; padding-top: 9px; font-size: 14px; white-space: nowrap; }
+.is-known .word-entry > summary { color: var(--muted); }
+.empty { color: var(--muted); }
+footer { margin-top: 45px; }
+@media (max-width: 480px) {
+  .word-group > summary { gap: 10px; font-size: 18px; }
+  .word-row { gap: 12px; }
+  .word-tools { gap: 8px; }
+  .filter { padding: 0; }
+}
+@media (max-height: 500px) {
+  .words-page { padding-top: 14px; }
+  .eyebrow { margin-top: 18px; }
+  .word-tools { margin-top: 15px; }
+}
+@media print {
+  body { background: #fff; font-size: 10.5pt; line-height: 1.35; }
+  .is-known .word-entry > summary { color: var(--ink); }
+  .words-page { width: auto; padding: 0; }
+  .words-nav, .word-tools, .global-actions, .group-actions, .known, .word-meter, .words-status, .print-hide, textarea, footer { display: none !important; }
+  h1 { font-size: 25pt; }
+  .word-group > summary { padding: 8pt 0 0; font-size: 15pt; break-after: avoid; }
+  .word-group > summary::before { display: none; }
+  .word-group ul { margin: 4pt 0 8pt; }
+  .word-row { padding: 4px 0; break-inside: avoid; }
+  .word-entry > summary { padding: 2pt 0; font-size: 12.5pt; list-style: none; }
+  .word-entry > summary::-webkit-details-marker { display: none; }
+  .word-entry p { margin: 1pt 0; }
+  .word-entry .example { color: #333; }
+}
