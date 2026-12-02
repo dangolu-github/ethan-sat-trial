@@ -150,7 +150,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .source-question img { max-width: 100%; height: auto; }
 .mock-source-prompt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .mock-source-prompt img { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: white; }
-.class01-source-question .passage { padding: 14px; border-left: 4px solid var(--navy); border-radius: 0 8px 8px 0; background: var(--navy-soft); }
 .redo-choice > span { min-width: 0; flex: 1 1 auto; }
 .redo-choice-image { display: block; width: 100%; margin-top: 5px; border-radius: 5px; }
 .source-question table { width: 100%; border-collapse: collapse; }
@@ -255,4 +254,19 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .filter-grid select { font-size: 13px; }
   .filter-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
   .submit-panel p { font-size: 12.5px; }
+}
+/* 2026-12-02: every question reads the same way, whatever page it came from: the passage as plain text (no box),
+   then the question, then each choice as its letter in a circle and its text. Questions that the practice pages show
+   as pictures come as text from the course service; a graph stays a picture. Short choices (20 characters or fewer)
+   sit in one row as on the practice pages; on a narrow screen two columns, then one per line, never splitting a word. */
+.redo-choice > span.choice-letter { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-top: -1px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 12px; font-weight: 800; line-height: 1; }
+.redo-choice > span.choice-text { line-height: 1.5; }
+.redo-choices.choices-short { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.redo-choices.choices-short .redo-choice { flex-wrap: wrap; align-content: flex-start; }
+.redo-choices.choices-short .redo-choice > span.choice-text { flex: 1 1 0; }
+.redo-choices.choices-short .past-answer-label, .redo-choices.choices-short .correct-answer-label { flex-basis: 100%; margin-left: 0; padding-left: 0; }
+.redo-choices.choices-short .past-answer-blank { grid-column: 1 / -1; }
+@media screen {
+  .redo-choices.choices-short.choices-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .redo-choices.choices-short.choices-cols-1 { grid-template-columns: minmax(0, 1fr); }
 }

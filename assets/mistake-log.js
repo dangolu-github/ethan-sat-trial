@@ -83,8 +83,10 @@
     elements['print-button'].addEventListener('click', function () { window.print(); });
     window.addEventListener('beforeprint', fitPrintLines);
     window.addEventListener('afterprint', restorePrintLines);
-    elements['show-answers'].addEventListener('change', applyReviewVisibility);
-    elements['show-mistakes'].addEventListener('change', applyReviewVisibility);
+    elements['show-answers'].addEventListener('change', function () { applyReviewVisibility(); fitChoiceColumns(); });
+    elements['show-mistakes'].addEventListener('change', function () { applyReviewVisibility(); fitChoiceColumns(); });
+    window.addEventListener('resize', refitChoiceColumns);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitChoiceColumns);
     ['round-1-tab', 'round-2-tab'].forEach(function (id) {
       elements[id].addEventListener('click', function () {
         selectRound(elements[id].dataset.round, true);
@@ -223,6 +225,7 @@
     })).then(function (cards) {
       elements['mistake-list'].replaceChildren.apply(elements['mistake-list'], cards);
       elements['logbook-status'].hidden = true;
+      fitChoiceColumns();
     }).catch(function () {
       showLogbookStatus('Some mistake questions could not be displayed. Reload the page to try again.', true);
     });
@@ -335,8 +338,7 @@
       var letter = String.fromCharCode(65 + index);
       var choice = document.createElement('div');
       choice.className = 'redo-choice past-answer-choice';
-      var text = choiceContent(choiceText);
-      choice.appendChild(text);
+      choice.appendChild(choiceContent(choiceText, letter));
       if (letter === item.correctAnswer) {
         choice.classList.add('is-correct-answer');
         var correctLabel = document.createElement('strong');
@@ -359,6 +361,7 @@
       blank.textContent = 'Past answer: Blank';
       wrapper.appendChild(blank);
     }
+    markShortChoices(wrapper, choices);
     return wrapper;
   }
 
@@ -421,6 +424,7 @@
     })).then(function (cards) {
       cards.forEach(function (card) { elements['practice-questions'].appendChild(card); });
       elements['practice-status'].hidden = true;
+      fitChoiceColumns();
       updatePracticeProgress();
       elements['practice-section'].scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -477,10 +481,7 @@
       if (!original) throw new Error('Question not found.');
       var choiceNodes = original.querySelectorAll('.choice, .option');
       if (!choiceNodes.length) choiceNodes = original.querySelectorAll('.choices > li, .choices > div');
-      var choices = Array.from(choiceNodes).map(function (choice, index) {
-        var text = choice.textContent.replace(/\s+/g, ' ').trim();
-        return text || String.fromCharCode(65 + index) + '.';
-      });
+      var choices = Array.from(choiceNodes).map(pageChoiceHtml);
       var clone = original.cloneNode(true);
       clone.classList.add('source-question');
       clone.removeAttribute('id');
@@ -498,14 +499,27 @@
         if (source) image.setAttribute('src', new URL(source, publicPathUrl(path)).href);
         image.alt = 'SAT question passage and answer choices';
       });
-      return { content: clone, choices: choices.length ? choices : ['A.', 'B.', 'C.', 'D.'] };
+      return { content: clone, choices: choices.length ? choices : ['', '', '', ''] };
     });
   }
 
+  // A choice of a practice page, as HTML without its letter (the letter is drawn by choiceContent), italics kept.
+  // Pages write the letter as its own element (<span class="letter">A</span>, <strong>A</strong>) or as "A." text.
+  function pageChoiceHtml(choice) {
+    var text = choice.querySelector('.option-text, .choice-text');
+    if (text) return text.innerHTML.replace(/\s+/g, ' ').trim();
+    var copy = choice.cloneNode(true);
+    copy.querySelectorAll('input, .letter, .choice-letter, .option-letter').forEach(function (node) { node.remove(); });
+    var first = Array.from(copy.childNodes).filter(function (node) { return node.nodeType === 1 || node.textContent.trim(); })[0];
+    if (first && first.nodeType === 1 && /^\(?[A-D][.)]?$/.test(first.textContent.trim())) first.remove();
+    return copy.innerHTML.replace(/\s+/g, ' ').trim().replace(/^\(?[A-D][.)]\s+/, '');
+  }
+
+  // Typed question text from the course service: escaped, then «u»…«/u» underline and «i»…«/i» italics.
   function supplementMarkup(text) {
     return String(text).replace(/[&<>"']/g, function (character) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character];
-    }).replace(/«u»/g, '<u>').replace(/«\/u»/g, '</u>');
+    }).replace(/«u»/g, '<u>').replace(/«\/u»/g, '</u>').replace(/«i»/g, '<em>').replace(/«\/i»/g, '</em>');
   }
 
   // A poem keeps its lines (2026-10-24: one source line per printed line). Each line is its own block;
@@ -584,8 +598,8 @@
       figure.innerHTML = String(supplement.figure);
       article.insertBefore(figure, passage);
     }
-    var choices = (supplement.options || []).slice(0, 4).map(function (text, index) { return String.fromCharCode(65 + index) + '. ' + text; });
-    return { content: article, choices: choices.length === 4 ? choices : ['A.', 'B.', 'C.', 'D.'] };
+    var choices = (supplement.options || []).slice(0, 4).map(supplementMarkup);
+    return { content: article, choices: choices.length === 4 ? choices : ['', '', '', ''] };
   }
 
   function mockSourceQuestion(item) {
@@ -637,25 +651,41 @@
       stem.className = 'logbook-question-prompt';
       stem.innerHTML = String(question.stem || '');
       article.append(passage, stem);
-      return { content: article, choices: (question.options || []).slice(0, 4) };
+      return { content: article, choices: (question.options || []).slice(0, 4).map(String) };   // the page's own HTML (italics)
     });
   }
 
-  function choiceContent(choiceValue) {
+  // Every choice reads the same way whatever page it comes from: its letter, then its text (HTML, italics kept).
+  function choiceContent(choiceValue, letter) {
+    var fragment = document.createDocumentFragment();
+    var badge = document.createElement('span');
+    badge.className = 'choice-letter';
+    badge.textContent = letter;
     var wrapper = document.createElement('span');
+    wrapper.className = 'choice-text';
     if (choiceValue && typeof choiceValue === 'object' && choiceValue.image) {
-      var label = document.createElement('strong');
-      label.textContent = choiceValue.label || '';
       var image = document.createElement('img');
       image.className = 'redo-choice-image';
       image.src = choiceValue.image;
-      image.alt = 'Answer option ' + String(choiceValue.label || '').replace('.', '');
+      image.alt = 'Answer option ' + letter;
       image.loading = 'lazy';
-      wrapper.append(label, image);
-      return wrapper;
+      wrapper.appendChild(image);
+    } else {
+      wrapper.innerHTML = String(choiceValue == null ? '' : choiceValue);
     }
-    wrapper.textContent = String(choiceValue == null ? '' : choiceValue);
-    return wrapper;
+    fragment.append(badge, wrapper);
+    return fragment;
+  }
+
+  // Short choices (every one 20 characters or fewer) sit in one row, as on the practice pages; sentences one per line.
+  function markShortChoices(wrapper, choices) {
+    var plain = choices.slice(0, 4).map(function (value) {
+      if (value && typeof value === 'object') return 'x'.repeat(99);
+      var box = document.createElement('div');
+      box.innerHTML = String(value == null ? '' : value);
+      return box.textContent.replace(/\s+/g, ' ').trim();
+    });
+    if (plain.length === 4 && plain.every(function (text) { return text.length && text.length <= 20; })) wrapper.classList.add('choices-short');
   }
 
   function buildChoiceControls(item, choices) {
@@ -670,11 +700,52 @@
       input.type = 'radio';
       input.name = 'mistake-' + item.key.replace(/[^A-Za-z0-9_-]/g, '-');
       input.value = letter;
-      var text = choiceContent(choiceText);
-      label.append(input, text);
+      label.append(input, choiceContent(choiceText, letter));
       wrapper.appendChild(label);
     });
+    markShortChoices(wrapper, choices);
     return wrapper;
+  }
+
+  // A row of short choices never splits a word (same rule as the practice pages, 2026-11-25): four across, else two
+  // columns, else one per line. Measured after each render and when the page column changes width. Print keeps the row.
+  var choiceColumnsTimer = null;
+
+  function fitChoiceColumns() {
+    Array.from(document.querySelectorAll('.redo-choices.choices-short')).forEach(function (list) {
+      list.classList.remove('choices-cols-2', 'choices-cols-1');
+      if (!hasSplitWord(list)) return;
+      list.classList.add('choices-cols-2');
+      if (!hasSplitWord(list)) return;
+      list.classList.remove('choices-cols-2');
+      list.classList.add('choices-cols-1');
+    });
+  }
+
+  function refitChoiceColumns() {
+    window.clearTimeout(choiceColumnsTimer);
+    choiceColumnsTimer = window.setTimeout(fitChoiceColumns, 120);
+  }
+
+  function hasSplitWord(list) {
+    // The Past answer / Correct answer labels count too: they share the cell when shown.
+    return Array.from(list.querySelectorAll('.choice-text, .past-answer-label, .correct-answer-label')).some(function (text) {
+      if (text.scrollWidth > text.clientWidth + 1) return true;
+      var walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+      var node;
+      while ((node = walker.nextNode())) {
+        var word = /[^\s\-‐-―\/]+/g;   // a word may still break after a hyphen, a dash or a slash
+        var match;
+        while ((match = word.exec(node.nodeValue))) {
+          var range = document.createRange();
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          var rects = range.getClientRects();
+          if (rects.length > 1 && Math.abs(rects[rects.length - 1].top - rects[0].top) > 2) return true;
+        }
+      }
+      return false;
+    });
   }
 
   function submitPractice(event) {
